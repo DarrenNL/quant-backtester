@@ -1,0 +1,77 @@
+Metadata-Version: 2.4
+Name: quant-backtester
+Version: 0.1.0
+Summary: Research-grade backtester with option pricing and factor module
+Requires-Python: >=3.8
+Description-Content-Type: text/markdown
+Requires-Dist: numpy>=1.20
+Requires-Dist: pandas>=1.3
+Requires-Dist: scipy>=1.7
+Requires-Dist: statsmodels>=0.13
+Requires-Dist: openpyxl>=3.0
+Requires-Dist: xlrd>=2.0
+Provides-Extra: dev
+Requires-Dist: pytest>=7; extra == "dev"
+Requires-Dist: pytest-cov; extra == "dev"
+
+# Backtester with Option Pricing and Factor Module
+
+A minimal, readable backtesting framework with option pricing (Black–Scholes + binomial tree) and a factor/volatility signal module.
+
+**Concepts implemented / replicated:** Option pricing (Hull, *Options, Futures, and Other Derivatives*); backtest design inspired by event-driven patterns (zipline/backtrader). See [Research](#research) for results and references.
+
+## Features
+
+- **Backtest engine:** Vectorized backtester with configurable strategy, universe, and metrics (PnL, Sharpe, drawdown).
+- **Option pricing:** Black–Scholes (European) and binomial tree (American); Greeks via finite difference.
+- **Signals:** Simple factor (e.g. momentum) and volatility estimator (e.g. close-to-close) for strategy use.
+- **C++ extension (optional):** Black–Scholes hot path in C++ with Python bindings for speed (see `src/pricing/`).
+- **Tests & CI:** Unit tests and GitHub Actions workflow.
+
+## Install
+
+```bash
+git clone https://github.com/<your-username>/quant-backtester.git
+cd quant-backtester
+pip install -r requirements.txt
+pip install -e .
+```
+
+## Quick start
+
+```python
+from src.backtest.engine import BacktestEngine
+from src.signals.factor import MomentumSignal
+from src.data.mock import generate_mock_bars
+
+bars = generate_mock_bars(n_days=252, n_assets=10)
+engine = BacktestEngine(bars)
+engine.run(strategy=MomentumSignal(lookback=20))
+print(engine.metrics())  # PnL, Sharpe, max drawdown
+```
+
+Option pricing:
+
+```python
+from src.pricing.black_scholes import black_scholes_call
+price = black_scholes_call(S=100, K=100, T=1.0, r=0.05, sigma=0.2)
+```
+
+See `notebooks/run_backtest.ipynb` for a full run and one chart/table.
+
+## Design
+
+- **`src/backtest/`** — Backtest engine (vectorized); portfolio state and metrics.
+- **`src/pricing/`** — Black–Scholes, binomial tree; optional C++ extension for BS.
+- **`src/signals/`** — Factor and volatility signals used by strategies.
+- **`src/data/`** — Data loading and mock data for reproducibility.
+
+## Research
+
+- **Option pricing:** Implements Black–Scholes (1973) and Cox–Ross–Rubinstein binomial tree; references Hull, *Options, Futures, and Other Derivatives*.
+- **Backtest:** Single-factor momentum strategy on synthetic data; metrics: total return, Sharpe ratio, max drawdown. No transaction costs in default setup; intended for structure demonstration and reproducibility.
+- **Reproducibility:** Run `notebooks/run_backtest.ipynb` to reproduce the summary table and equity curve in the notebook.
+
+## License
+
+MIT.
